@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura Medieval - Terminal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000;
+            color: #7CFC00;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-shadow: 0 0 5px #7CFC00, 0 0 10px #7CFC00;
+            line-height: 1.6;
+        }
+        
+        .terminal {
+            max-width: 700px;
+            width: 100%;
+            background-color: #000;
+            border: 1px solid #7CFC00;
+            border-radius: 5px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(124, 252, 0, 0.5);
+            overflow: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #7CFC00;
+        }
+        
+        .scene-text {
+            margin-bottom: 25px;
+            white-space: pre-wrap;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px 12px;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .option:hover, .option:focus {
+            border: 1px solid #7CFC00;
+            background-color: rgba(124, 252, 0, 0.1);
+        }
+        
+        .option-number {
+            font-weight: bold;
+            margin-right: 10px;
+            min-width: 20px;
+        }
+        
+        .restart-btn {
+            background-color: transparent;
+            color: #7CFC00;
+            border: 1px solid #7CFC00;
+            padding: 10px 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            text-shadow: 0 0 5px #7CFC00;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+        
+        .restart-btn:hover, .restart-btn:focus {
+            background-color: rgba(124, 252, 0, 0.2);
+            box-shadow: 0 0 10px rgba(124, 252, 0, 0.5);
+        }
+        
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 1.2em;
+            background-color: #7CFC00;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+            box-shadow: 0 0 5px #7CFC00;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        .final-message {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #7CFC00;
+            background-color: rgba(124, 252, 0, 0.05);
+        }
+        
+        .game-over {
+            color: #ff5555;
+            text-shadow: 0 0 5px #ff0000;
+        }
+        
+        .victory {
+            color: #55ff55;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        
+        .input-hint {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #7CFC00;
+            text-shadow: 0 0 2px #7CFC00;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal">
+        <div class="header">
+            <h1>AVENTURA MEDIEVAL</h1>
+            <p>Sistema Terminal v2.5 - Reinicialização completa</p>
+        </div>
+        
+        <div id="sceneContainer">
+            <div class="scene-text" id="sceneText"></div>
+            <div class="options" id="optionsContainer"></div>
+        </div>
+        
+        <div id="finalContainer" style="display: none;">
+            <div class="final-message" id="finalMessage"></div>
+            <button class="restart-btn" id="restartBtn" aria-label="Reiniciar jogo">JOGAR NOVAMENTE</button>
+        </div>
+        
+        <div class="input-hint">
+            <p>Use as teclas 1, 2, 3 para selecionar opções</p>
+            <p>Pressione R ou Enter para reiniciar ao final</p>
+        </div>
+    </div>
+
+    <script>
+        // Estrutura da aventura
+        const aventura = {
+            cenas: [
+                // Cena 0 - Início
+                {
+                    id: 0,
+                    texto: "Você é um cavaleiro andante em busca de glória. A noite se aproxima e uma tempestade ruge no horizonte. À sua frente, três caminhos se dividem:\n\n1. Uma estrada lamacenta que leva a um castelo sombrio\n2. Um caminho de floresta que parece conduzir a uma vila\n3. Uma trilha montanhosa que leva a uma caverna misteriosa",
+                    opcoes: [
+                        { texto: "Seguir para o castelo sombrio", proximoId: 1 },
+                        { texto: "Explorar o caminho da vila", proximoId: 2 },
+                        { texto: "Investigar a caverna misteriosa", proximoId: 3 }
+                    ]
+                },
+                
+                // Cena 1 - Castelo
+                {
+                    id: 1,
+                    texto: "O castelo é antigo e parece abandonado. O portão range ao ser aberto. No grande salão, você encontra:\n\n1. Um baú antigo embaixo da escada\n2. Uma adega escura com sons estranhos\n3. Uma escada spiral que leva às torres superiores",
+                    opcoes: [
+                        { texto: "Investigar o baú antigo", proximoId: 4 },
+                        { texto: "Descer para a adega sombria", proximoId: 5 },
+                        { texto: "Subir para as torres do castelo", proximoId: 6 }
+                    ]
+                },
+                
+                // Cena 2 - Vila
+                {
+                    id: 2,
+                    texto: "A vila é pequena e pacata, mas os moradores parecem assustados. O prefeito local explica que um dragão tem aterrorizado a região e oferece recompensa por sua cabeça. Você pode:\n\n1. Aceitar a missão de caçar o dragão\n2. Procurar por informações na taverna local\n3. Ignorar o problema e seguir em frente",
+                    opcoes: [
+                        { texto: "Aceitar a missão de caçar o dragão", proximoId: 7 },
+                        { texto: "Visitar a taverna para obter informações", proximoId: 8 },
+                        { texto: "Deixar a vila e continuar sua jornada", proximoId: 9 }
+                    ]
+                },
+                
+                // Cena 3 - Caverna
+                {
+                    id: 3,
+                    texto: "A caverna é úmida e escura. Tochas antigas estão fixadas nas paredes. No fundo da caverna, você encontra três passagens:\n\n1. Uma passagem com runas brilhantes esculpidas na pedra\n2. Um túnel que emana um calor incomum\n3. Um corredor que desce profundamente na terra",
+                    opcoes: [
+                        { texto: "Explorar a passagem com runas brilhantes", proximoId: 10 },
+                        { texto: "Seguir pelo túnel quente", proximoId: 11 },
+                        { texto: "Descer pelo corredor profundo", proximoId: 12 }
+                    ]
+                },
+                
+                // Cenas finais - Morte
+                {
+                    id: 4,
+                    texto: "Ao abrir o baú, uma armadilha é acionada. Flechas envenenadas disparam das paredes. Você tenta se esquivar, mas é atingido múltiplas vezes. A escuridão consome sua visão enquanto seu corpo sucumbe ao veneno.",
+                    opcoes: [],
+                    tipo: "morte",
+                    mensagem: "FIM DE JOGO: A curiosidade matou o cavaleiro. Sua aventura termina aqui, nas masmorras esquecidas do castelo."
+                },
+                
+                {
+                    id: 5,
+                    texto: "A adega está repleta de barris de vinho antigos. De repente, você ouve um rangido e a porta atrás de você se fecha. Não há maçaneta deste lado. Você está trancado no escuro, sem comida ou água. Seus gritos por ajuda ecoam, mas ninguém responde.",
+                    opcoes: [],
+                    tipo: "morte",
+                    mensagem: "FIM DE JOGO: Preso para sempre nas adegas escuras. Sua jornada termina na solidão e escuridão."
+                },
+                
+                {
+                    id: 9,
+                    texto: "Você deixa a vila para trás, mas à noite é emboscado por bandidos enquanto acampa. Eles roubam todas suas posses e o deixam gravemente ferido. Sem ajuda, você sucumbe aos ferimentos sob as estrelas frias.",
+                    opcoes: [],
+                    tipo: "morte",
+                    mensagem: "FIM DE JOGO: A indiferença tem seu preço. Os bandidos da estrada puseram fim à sua jornada."
+                },
+                
+                {
+                    id: 11,
+                    texto: "O calor aumenta à medida que você avança. De repente, o chão cede sob seus pés! Você cai em um poço de lava fervente. A dor é intensa, mas breve. Sua armadura derrete como manteiga ao sol.",
+                    opcoes: [],
+                    tipo: "morte",
+                    mensagem: "FIM DE JOGO: As profundezas da montanha revelaram seu segredo mortal. Sua aventura termina em chamas."
+                },
+                
+                // Cenas finais - Vitória
+                {
+                    id: 6,
+                    texto: "No topo da torre, você encontra o tesouro perdido do antigo rei! Baús transbordando de ouro, joias e artefatos mágicos. O suficiente para comprar um reino! Você pega o que pode carregar e escapa do castelo antes que suas armadilhas se fechem.",
+                    opcoes: [],
+                    tipo: "vitoria",
+                    mensagem: "VITÓRIA! O tesouro real está em suas mãos! Você retorna para casa como um herói lendário, vivendo em riqueza e glória pelo resto de seus dias."
+                },
+                
+                {
+                    id: 7,
+                    texto: "Você rastreia o dragão até sua caverna e, após uma batalha épica, consegue derrotar a fera! Retornando à vila com a cabeça do dragão, você é recebido como herói. A recompensa é generosa e sua fama se espalha por todos os reinos.",
+                    opcoes: [],
+                    tipo: "vitoria",
+                    mensagem: "VITÓRIA! O matador de dragões! Sua coragem é cantada em canções por gerações. Você vive como uma lenda viva, respeitado por todos."
+                },
+                
+                {
+                    id: 8,
+                    texto: "Na taverna, você descobre que o 'dragão' é na verdade um urso gigante exagerado pelos aldeões supersticiosos. Você caça a criatura e prova sua verdadeira natureza. A vila agradecida lhe oferece uma recompensa e um lugar de honra em seu conselho.",
+                    opcoes: [],
+                    tipo: "vitoria",
+                    mensagem: "VITÓRIA! A sabedoria superou a força bruta. Você é nomeado protetor oficial da vila, vivendo com honra e respeito."
+                },
+                
+                {
+                    id: 10,
+                    texto: "As runas brilham intensamente quando você se aproxima. Elas contam a história de um artefato mágico escondido nas profundezas. Seguindo as pistas, você encontra a Lâmina da Aurora - uma espada lendária que concede a seu portador poder e sabedoria infinitos.",
+                    opcoes: [],
+                    tipo: "vitoria",
+                    mensagem: "VITÓRIA! A Lâmina da Aurora está em suas mãos! Você se torna o guardião da lâmina, protegendo os reinos da escuridão e sendo lembrado como o maior herói de sua era."
+                },
+                
+                {
+                    id: 12,
+                    texto: "O corredor leva a uma câmara subterrânea repleta de cristais brilhantes. No centro, um altar antigo guarda um ovo de dragão raro. Você o leva consigo e, quando ele choca, cria um vínculo com o filhote. Juntos, vocês se tornam lendas vivas.",
+                    opcoes: [],
+                    tipo: "vitoria",
+                    mensagem: "VITÓRIA! Um companheiro dragão! Você e sua criatura se tornam os defensores mais famosos do reino, vivendo aventuras épicas juntos."
+                }
+            ],
+            
+            cenaAtual: 0,
+            jogoAtivo: true
+        };
+
+        // Elementos do DOM
+        const sceneText = document.getElementById('sceneText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const finalContainer = document.getElementById('finalContainer');
+        const finalMessage = document.getElementById('finalMessage');
+        const restartBtn = document.getElementById('restartBtn');
+        
+        /**
+         * Inicializa o jogo
+         */
+        function init() {
+            aventura.cenaAtual = 0;
+            aventura.jogoAtivo = true;
+            finalContainer.style.display = 'none';
+            renderCena(aventura.cenaAtual);
+            
+            // Focar no container para capturar eventos de teclado
+            sceneText.focus();
+        }
+        
+        /**
+         * Renderiza uma cena específica
+         * @param {number} cenaId - ID da cena a ser renderizada
+         */
+        function renderCena(cenaId) {
+            const cena = aventura.cenas.find(c => c.id === cenaId);
+            
+            if (!cena) {
+                console.error("Cena não encontrada:", cenaId);
+                return;
+            }
+            
+            // Limpar containers
+            sceneText.innerHTML = '';
+            optionsContainer.innerHTML = '';
+            
+            // Adicionar texto da cena com efeito de digitação
+            typewriterEffect(cena.texto, () => {
+                // Adicionar cursor piscante após o texto
+                const cursor = document.createElement('span');
+                cursor.className = 'cursor';
+                sceneText.appendChild(cursor);
+                
+                // Se for uma cena final, mostrar mensagem final
+                if (cena.tipo === "morte" || cena.tipo === "vitoria") {
+                    finalizarJogo(cena);
+                    return;
+                }
+                
+                // Adicionar opções
+                cena.opcoes.forEach((opcao, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = 'option';
+                    optionElement.tabIndex = 0;
+                    optionElement.setAttribute('aria-label', `Opção ${index + 1}: ${opcao.texto}`);
+                    
+                    const optionNumber = document.createElement('span');
+                    optionNumber.className = 'option-number';
+                    optionNumber.textContent = `${index + 1}.`;
+                    
+                    const optionText = document.createElement('span');
+                    optionText.textContent = opcao.texto;
+                    
+                    optionElement.appendChild(optionNumber);
+                    optionElement.appendChild(optionText);
+                    
+                    // Adicionar evento de clique
+                    optionElement.addEventListener('click', () => {
+                        if (aventura.jogoAtivo) {
+                            escolherOpcao(opcao.proximoId);
+                        }
+                    });
+                    
+                    optionsContainer.appendChild(optionElement);
+                });
+            });
+        }
+        
+        /**
+         * Efeito de digitação para o texto
+         * @param {string} text - Texto a ser exibido
+         * @param {function} callback - Função a ser chamada ao finalizar
+         */
+        function typewriterEffect(text, callback) {
+            let i = 0;
+            sceneText.innerHTML = '';
+            
+            function type() {
+                if (i < text.length) {
+                    sceneText.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, 10); // Velocidade de digitação
+                } else if (callback) {
+                    callback();
+                }
+            }
+            
+            type();
+        }
+        
+        /**
+         * Processa a escolha de uma opção
+         * @param {number} proximoId - ID da próxima cena
+         */
+        function escolherOpcao(proximoId) {
+            if (!aventura.jogoAtivo) return;
+            
+            aventura.jogoAtivo = false; // Prevenir múltiplas escolhas
+            
+            // Pequeno atraso para feedback visual
+            setTimeout(() => {
+                renderCena(proximoId);
+                aventura.jogoAtivo = true;
+            }, 300);
+        }
+        
+        /**
+         * Finaliza o jogo com mensagem apropriada
+         * @param {object} cena - Cena final
+         */
+        function finalizarJogo(cena) {
+            finalMessage.textContent = cena.mensagem;
+            
+            if (cena.tipo === "morte") {
+                finalMessage.classList.add('game-over');
+                finalMessage.classList.remove('victory');
+            } else {
+                finalMessage.classList.add('victory');
+                finalMessage.classList.remove('game-over');
+            }
+            
+            finalContainer.style.display = 'block';
+        }
+        
+        /**
+         * Reinicia o jogo
+         */
+        function reiniciarJogo() {
+            init();
+        }
+        
+        // Event listeners
+        restartBtn.addEventListener('click', reiniciarJogo);
+        
+        // Navegação por teclado
+        document.addEventListener('keydown', (e) => {
+            if (!aventura.jogoAtivo) {
+                // Teclas para reiniciar
+                if (e.key === 'r' || e.key === 'R' || e.key === 'Enter') {
+                    reiniciarJogo();
+                }
+                return;
+            }
+            
+            const cenaAtual = aventura.cenas.find(c => c.id === aventura.cenaAtual);
+            
+            // Teclas para escolher opções (1, 2, 3)
+            if (cenaAtual && cenaAtual.opcoes.length > 0) {
+                if (e.key >= '1' && e.key <= '3') {
+                    const opcaoIndex = parseInt(e.key) - 1;
+                    if (opcaoIndex < cenaAtual.opcoes.length) {
+                        escolherOpcao(cenaAtual.opcoes[opcaoIndex].proximoId);
+                    }
+                }
+            }
+        });
+        
+        // Iniciar o jogo quando a página carregar
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
